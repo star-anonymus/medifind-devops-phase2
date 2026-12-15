@@ -1,7 +1,7 @@
 /**
  * Vercel only. Packs the built portal in Vercel's Build Output format and adds the routes that
  * nginx provides in Kubernetes: API calls, uploads and Grafana are passed on to the cluster.
- * API_ORIGIN is the cluster's public address; scripts/vercel-update.sh sets it.
+ * API_ORIGIN is the cluster's public address; scripts/reconnect.sh sets it.
  */
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 

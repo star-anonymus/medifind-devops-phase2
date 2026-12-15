@@ -28,13 +28,13 @@
 </g>
 <rect class="b" x="1060" y="300" width="290" height="54" rx="8"/><text class="t" x="1205" y="333">Container registry (ghcr.io)</text>
 <path class="w" d="M1246 248V298"/>
-<rect class="b" x="1390" y="300" width="330" height="54" rx="8"/><text class="t" x="1555" y="333">`deploy` branch: image tags</text>
+<rect class="b" x="1390" y="300" width="330" height="54" rx="8"/><text class="t" x="1555" y="333">deploy branch: image tags</text>
 <path class="w" d="M1440 248V298"/>
 
 <!-- Cluster -->
 <rect class="z" x="300" y="420" width="1460" height="720" rx="14"/><text class="zt" x="322" y="450">Kubernetes cluster</text>
 <rect class="b" x="1390" y="470" width="330" height="80" rx="10"/><text class="t" x="1555" y="504">Flux</text><text class="s" x="1555" y="528">applies the branch, rolling update</text>
-<path class="d" d="M1555 468V358"/><text class="l" x="1566" y="408">reads every 30 s</text>
+<path class="d" d="M1555 468V358"/><text class="l" x="1566" y="408">reads every 10 s</text>
 <path class="d" d="M1205 468V358"/><text class="l" x="1216" y="408">pulls images</text>
 
 <rect x="330" y="470" width="1010" height="290" rx="12" fill="#fff" stroke="#94a3b8" stroke-dasharray="6 5"/><text x="350" y="498" font-size="15" font-weight="700" fill="#475569">namespace: medifind</text>
@@ -60,7 +60,10 @@
 <rect class="b" x="890" y="1000" width="200" height="90" rx="10"/><text class="t" x="990" y="1036">Grafana</text><text class="s" x="990" y="1060">dashboard, log search</text>
 <path class="w" d="M888 1045H822"/><path class="w" d="M990 998V952"/><text class="l" x="1000" y="982">queries</text>
 
-<!-- Users -->
-<rect class="b" x="40" y="560" width="200" height="100" rx="10"/><text class="t" x="140" y="596">Administrator</text><text class="s" x="140" y="620">or evaluator,</text><text class="s" x="140" y="641">any browser</text>
-<path class="w" d="M240 610H358"/><text class="lm" x="271" y="598">HTTPS</text>
+<!-- Vercel and users -->
+<rect class="b" x="40" y="560" width="200" height="100" rx="10"/><text class="t" x="140" y="596">Vercel</text><text class="s" x="140" y="620">portal at an address</text><text class="s" x="140" y="641">that never changes</text>
+<path class="w" d="M240 610H358"/><text class="lm" x="271" y="598">/api</text>
+<path class="d" d="M140 558V376"/><text class="l" x="151" y="462">builds every</text><text class="l" x="151" y="481">merge to main</text>
+<rect class="b" x="40" y="780" width="200" height="100" rx="10"/><text class="t" x="140" y="816">Administrator</text><text class="s" x="140" y="840">or evaluator,</text><text class="s" x="140" y="861">any browser</text>
+<path class="w" d="M140 778V662"/><text class="l" x="151" y="725">HTTPS</text>
 </svg>
