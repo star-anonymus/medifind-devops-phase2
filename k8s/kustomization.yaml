@@ -1,0 +1,18 @@
+# kubectl apply -k k8s   (create k8s/secret.yaml first: scripts/make-secrets.sh)
+# The pipeline writes the commit's short SHA into `newTag` on the `deploy` branch.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - postgres.yaml
+  - backend.yaml
+  - frontend.yaml
+  - tunnel.yaml
+images:
+  - name: ghcr.io/star-anonymus/medifind-backend
+    newTag: latest
+  - name: ghcr.io/star-anonymus/medifind-migrator
+    newTag: latest
+  - name: ghcr.io/star-anonymus/medifind-frontend
+    newTag: latest

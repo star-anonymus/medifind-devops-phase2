@@ -1,0 +1,15 @@
+node_modules/
+dist/
+logs/
+uploads/
+coverage/
+*.log
+
+# Secrets never enter the repository
+.env
+.env.*
+!.env.example
+k8s/secret.yaml
+*.pem
+*.key
+kubeconfig*

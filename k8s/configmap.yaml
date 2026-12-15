@@ -1,0 +1,20 @@
+# Settings that are not secret. Passwords and keys live in the Secret "medifind-secrets".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: medifind-config
+  namespace: medifind
+data:
+  NODE_ENV: production
+  PORT: "3000"
+  HOST: 0.0.0.0
+  LOG_LEVEL: info
+  LOG_FORMAT: json
+  JWT_EXPIRATION: 24h
+  JWT_REFRESH_EXPIRATION: 30d
+  # Client address = X-Forwarded-For behind two proxies: Cloudflare tunnel, then nginx
+  TRUST_PROXY_HOPS: "2"
+  SHUTDOWN_TIMEOUT_MS: "10000"
+  EMERGENCY_CANCELLATION_WINDOW_SECONDS: "60"
+  SOS_HOURLY_LIMIT: "5"
+  FALSE_ALARM_REVIEW_THRESHOLD: "3"

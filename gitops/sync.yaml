@@ -1,0 +1,39 @@
+# Continuous deployment from inside the cluster: Flux reads the public `deploy` branch
+# and applies it. GitHub needs no access to the cluster and stores no cluster password.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: medifind
+  namespace: flux-system
+spec:
+  interval: 30s
+  url: https://github.com/star-anonymus/medifind-devops-phase2
+  ref: { branch: deploy }
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: medifind
+  namespace: flux-system
+spec:
+  interval: 5m
+  retryInterval: 30s
+  timeout: 5m
+  path: ./k8s
+  prune: true
+  wait: true
+  sourceRef: { kind: GitRepository, name: medifind }
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: medifind-monitoring
+  namespace: flux-system
+spec:
+  interval: 5m
+  retryInterval: 30s
+  timeout: 5m
+  path: ./monitoring
+  prune: true
+  wait: true
+  sourceRef: { kind: GitRepository, name: medifind }

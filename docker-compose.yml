@@ -1,0 +1,68 @@
+# The whole application on one machine:
+#   ./scripts/make-secrets.sh && docker compose up --build
+# Portal: http://localhost:8088   API health: http://localhost:8088/health
+name: medifind
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: medifind
+      POSTGRES_DB: medifind
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/make-secrets.sh first}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medifind -d medifind"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: &backend-build
+      context: ./src
+      dockerfile: ../docker/backend.Dockerfile
+      target: migrator
+    command: ["sh", "-c", "npx prisma migrate deploy && node dist/prisma/seed.js && node dist/prisma/seed_demo.js"]
+    environment: &backend-env
+      NODE_ENV: production
+      DATABASE_URL: postgresql://medifind:${POSTGRES_PASSWORD}@postgres:5432/medifind
+      JWT_SECRET: ${JWT_SECRET}
+      RESET_TOKEN_SECRET: ${RESET_TOKEN_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  backend:
+    build:
+      <<: *backend-build
+      target: runtime
+    environment:
+      <<: *backend-env
+      ADMIN_PASSWORD: ""
+      DEMO_PASSWORD: ""
+      TRUST_PROXY_HOPS: "1"
+      LOG_FORMAT: json
+      SHUTDOWN_TIMEOUT_MS: "10000"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./src
+      dockerfile: ../docker/frontend.Dockerfile
+    ports:
+      - "8088:8080"
+    depends_on:
+      backend: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  uploads:

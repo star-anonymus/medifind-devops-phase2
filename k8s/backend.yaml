@@ -1,0 +1,122 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: medifind
+  labels: { app: backend }
+spec:
+  type: ClusterIP
+  selector: { app: backend }
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: uploads
+  namespace: medifind
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests: { storage: 1Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: medifind
+spec:
+  # One replica on purpose: Socket.IO rooms, the rate limiter and the SOS escalation
+  # timer live in this process. Updates still have no downtime, because the new pod
+  # must be ready (maxUnavailable: 0) before the old one is stopped.
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata:
+      labels: { app: backend }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3000"
+        prometheus.io/path: /metrics
+    spec:
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        # Database schema and the administrator account, before the API starts.
+        # Both steps are safe to repeat on every deployment.
+        - name: migrate
+          image: ghcr.io/star-anonymus/medifind-migrator
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "npx prisma migrate deploy && node dist/prisma/seed.js"]
+          envFrom:
+            - configMapRef: { name: medifind-config }
+            - secretRef: { name: medifind-secrets }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+      containers:
+        - name: backend
+          image: ghcr.io/star-anonymus/medifind-backend
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 3000 }
+          envFrom:
+            - configMapRef: { name: medifind-config }
+          env:
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: medifind-secrets, key: DATABASE_URL } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: medifind-secrets, key: JWT_SECRET } }
+            - name: RESET_TOKEN_SECRET
+              valueFrom: { secretKeyRef: { name: medifind-secrets, key: RESET_TOKEN_SECRET } }
+            - name: ENCRYPTION_KEY
+              valueFrom: { secretKeyRef: { name: medifind-secrets, key: ENCRYPTION_KEY } }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 3
+          lifecycle:
+            # Gives the Service time to stop routing here before the process stops
+            preStop:
+              exec: { command: ["sleep", "5"] }
+          resources:
+            requests: { cpu: 100m, memory: 160Mi }
+            limits: { cpu: "1", memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: uploads, mountPath: /app/uploads }
+            - { name: logs, mountPath: /app/logs }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: uploads
+          persistentVolumeClaim: { claimName: uploads }
+        - name: logs
+          emptyDir: { sizeLimit: 200Mi }
+        - name: tmp
+          emptyDir: {}
