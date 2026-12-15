@@ -8,7 +8,7 @@ Docker, Kubernetes, GitHub Actions, Prometheus, Grafana and Loki. Every tool use
 
 | | |
 |---|---|
-| Live application | **https://medifind-devops.vercel.app** (portal on Vercel, API in the cluster) |
+| Live application | **https://medifind-devops.vercel.app** (portal on Vercel; API on Render or in the cluster) |
 | Same application, served entirely by Kubernetes | The address under **Environments → production** on this repository's main page |
 | Version and commit in production | [/health](https://medifind-devops.vercel.app/health), and the "App Version" label on every page |
 | Grafana | https://medifind-devops.vercel.app/grafana/ (read-only account on request) |
@@ -86,8 +86,9 @@ then connects everything again (it takes about a minute):
 
 Vercel gives the portal an address that never changes. It builds the
 `deploy` branch, which the pipeline writes only after the tests and the scan have passed
-(`src/frontend/vercel.json`), and passes `/api`, `/uploads`, `/socket.io`, `/health` and `/grafana` on to
-the cluster. It serves only the portal's files; the API, database and monitoring run in Kubernetes.
+(`src/frontend/vercel.json`), and passes `/api`, `/uploads`, `/socket.io`, `/health` and `/grafana` on.
+`/grafana` always leads to the cluster; the others lead to the API chosen below. Vercel itself serves only
+the portal's files.
 
 ### The cloud copy of the API
 
@@ -104,7 +105,8 @@ tested and scanned. One command chooses which copy the portal on Vercel uses:
 `platform` in [/health](https://medifind-devops.vercel.app/health) says which one answered. The two have
 separate databases. After 15 quiet minutes Render puts the service to sleep, and the next request takes
 about a minute. To create it: Render → **New → Blueprint**, choose this repository, enter an
-administrator password, then `gh variable set CLOUD_API_URL --body <address>`.
+administrator password, then `gh variable set CLOUD_API_URL --body <address>`. From then on the pipeline
+also checks that Render serves the new commit.
 
 ## Pipeline
 
@@ -114,7 +116,7 @@ administrator password, then `gh variable set CLOUD_API_URL --body <address>`.
 | Build | Three images: API, migrator, portal | A Dockerfile fails |
 | Scan | Trivy, on every image | A **critical** vulnerability has a fix available |
 | Push | ghcr.io, tags `<short SHA>` and `latest` | |
-| Deploy | Updates `deploy`, which Flux and Vercel follow, then polls the live address | The new commit is not live in time |
+| Deploy | Updates `deploy`, which Flux, Vercel and Render follow, then polls the live address | The new commit is not live in time |
 
 `main` accepts changes only through pull requests whose checks passed. Pull requests run the first
 three stages and publish nothing. Actions are pinned to commit hashes.
