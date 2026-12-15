@@ -51,6 +51,7 @@ server {
   location /grafana/ {
     resolver ${NGINX_LOCAL_RESOLVERS} valid=30s;
     set $grafana ${GRAFANA_HOST}:${GRAFANA_PORT};
+    access_log off; # otherwise reading the logs in Grafana fills the logs
     proxy_pass http://$grafana;
     proxy_http_version 1.1;
     proxy_set_header Host $host;

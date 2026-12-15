@@ -1,0 +1,29 @@
+# Optional demo accounts. Not part of kustomization.yaml: run it by hand when wanted.
+#   IMAGE=$(kubectl -n medifind get deploy backend -o jsonpath='{.spec.template.spec.initContainers[0].image}')
+#   sed "s#MIGRATOR_IMAGE#$IMAGE#" k8s/demo-data-job.yaml | kubectl apply -f -
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: demo-data
+  namespace: medifind
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: demo-data
+          image: MIGRATOR_IMAGE
+          command: ["node", "dist/prisma/seed_demo.js"]
+          envFrom:
+            - configMapRef: { name: medifind-config }
+            - secretRef: { name: medifind-secrets }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
