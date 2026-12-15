@@ -13,3 +13,6 @@ k8s/secret.yaml
 *.pem
 *.key
 kubeconfig*
+
+# Vercel link and downloaded settings
+.vercel/

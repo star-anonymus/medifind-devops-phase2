@@ -41,6 +41,8 @@ spec:
             - { name: GF_SERVER_ROOT_URL, value: "%(protocol)s://%(domain)s/grafana/" }
             - { name: GF_SERVER_SERVE_FROM_SUB_PATH, value: "true" }
             - { name: GF_USERS_ALLOW_SIGN_UP, value: "false" }
+            # Sign-in through the Vercel address, which forwards /grafana to the cluster
+            - { name: GF_SECURITY_CSRF_TRUSTED_ORIGINS, value: medifind-devops.vercel.app }
             - { name: GF_ANALYTICS_REPORTING_ENABLED, value: "false" }
             - { name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: "false" }
             - { name: GF_PLUGINS_PREINSTALL_DISABLED, value: "true" }

@@ -30,6 +30,8 @@ export function acquireSocket() {
     socket = io(SOCKET_URL, {
       auth: (cb) => cb({ token: localStorage.getItem('medifind_token') }),
       transports: ['websocket', 'polling'],
+      // Vercel does not pass websockets on; polling is tried next there
+      tryAllTransports: true,
       reconnectionAttempts: 10,
       reconnectionDelay: 2000,
     });

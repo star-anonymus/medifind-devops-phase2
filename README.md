@@ -8,9 +8,10 @@ Docker, Kubernetes, GitHub Actions, Prometheus, Grafana and Loki. Every tool use
 
 | | |
 |---|---|
-| Live application | The address under **Environments → production** on this repository's main page |
-| Version and commit in production | `<live address>/health`, and the "App Version" label on every page |
-| Grafana | `<live address>/grafana/` (read-only account on request) |
+| Live application | **https://medifind-devops.vercel.app** (portal on Vercel, API in the cluster) |
+| Same application, served entirely by Kubernetes | The address under **Environments → production** on this repository's main page |
+| Version and commit in production | [/health](https://medifind-devops.vercel.app/health), and the "App Version" label on every page |
+| Grafana | https://medifind-devops.vercel.app/grafana/ (read-only account on request) |
 | Pipeline | [Actions](https://github.com/star-anonymus/medifind-devops-phase2/actions) |
 
 **Team:** Shehryar Ahmed (44172), Muhammad Shahzaib Rafaqat (48746)
@@ -73,8 +74,18 @@ Optional demo accounts: see the first lines of `k8s/demo-data-job.yaml`.
 In a fork, replace `star-anonymus` in `gitops/sync.yaml` and `k8s/`.
 
 The public address comes from a free Cloudflare quick tunnel. It stays the same while the `cloudflared`
-pod lives and changes when that pod is recreated, for example after the machine restarts. Run the last
-two commands again when that happens.
+pod lives and changes when that pod is recreated, for example after the machine restarts. Then run:
+
+```bash
+gh variable set LIVE_URL --body "$(./scripts/live-url.sh)"
+./scripts/vercel-update.sh
+```
+
+### The portal on Vercel
+
+Vercel gives the portal an address that never changes. It builds every merge to `main` by itself
+(`src/frontend/vercel.json`) and passes `/api`, `/uploads`, `/socket.io`, `/health` and `/grafana` on to
+the cluster. It serves only the portal's files; the API, database and monitoring run in Kubernetes.
 
 ## Pipeline
 
@@ -123,8 +134,8 @@ about 4 minutes after the merge. During the rollout `/health` was requested cont
 | Through the public address | 121 | 3 |
 
 The three failures were in the tunnel, not the application: its UDP connection timed out while the new
-images were downloading. The tunnel now uses TCP. The version was then set back to v1.0.0, so the change
-can be demonstrated again.
+images were downloading. With the tunnel on TCP, the next release lost 1 of 120 public requests and 0 of
+223 at the cluster. The version was then back at v1.0.0, so the change can be demonstrated again.
 
 ![Portal after the live change](docs/screenshots/portal-v1.0.1.png)
 
@@ -134,7 +145,8 @@ critical vulnerabilities in dependencies. They were fixed in
 [pull request 1](https://github.com/star-anonymus/medifind-devops-phase2/pull/1) before the API was published.
 
 **Alert.** Requests to the payment endpoint, which answers 503 here because no payment key is set, pushed
-the error rate above 5%. `HighErrorRate` was pending after 31 seconds and firing after 151 seconds.
+the error rate above 5%. `HighErrorRate` was pending after 31 seconds and firing after 151 seconds. It
+cleared about 2 minutes after the requests stopped.
 
 ![Dashboard while the alert was firing](docs/screenshots/grafana-alert-firing.png)
 
@@ -169,7 +181,8 @@ The complete list is in the Postman collection,
 
 ## Known limits
 
-* The cluster runs on a team member's computer, so the site is online while that computer is.
+* The cluster runs on a team member's computer, so the API is online while that computer is.
+  The Vercel address then still opens, but signing in fails.
 * The API has one replica, because live connections and the SOS timer are kept in its memory. Updates
   still cause no interruption; a crash means a few seconds until Kubernetes restarts it.
 * E-mail and card payments need provider keys, which are not set here. Both are off, and the rest of
