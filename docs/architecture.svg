@@ -63,7 +63,7 @@
 <!-- Vercel and users -->
 <rect class="b" x="40" y="560" width="200" height="100" rx="10"/><text class="t" x="140" y="596">Vercel</text><text class="s" x="140" y="620">portal at an address</text><text class="s" x="140" y="641">that never changes</text>
 <path class="w" d="M240 610H358"/><text class="lm" x="271" y="598">/api</text>
-<path class="d" d="M140 558V376"/><text class="l" x="151" y="462">builds every</text><text class="l" x="151" y="481">merge to main</text>
+<path class="d" d="M140 558V376"/><text class="l" x="151" y="462">builds the</text><text class="l" x="151" y="481">deploy branch</text>
 <rect class="b" x="40" y="780" width="200" height="100" rx="10"/><text class="t" x="140" y="816">Administrator</text><text class="s" x="140" y="840">or evaluator,</text><text class="s" x="140" y="861">any browser</text>
 <path class="w" d="M140 778V662"/><text class="l" x="151" y="725">HTTPS</text>
 </svg>

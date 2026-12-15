@@ -83,8 +83,9 @@ then connects everything again (it takes about a minute):
 
 ### The portal on Vercel
 
-Vercel gives the portal an address that never changes. It builds every merge to `main` by itself
-(`src/frontend/vercel.json`) and passes `/api`, `/uploads`, `/socket.io`, `/health` and `/grafana` on to
+Vercel gives the portal an address that never changes. It builds the
+`deploy` branch, which the pipeline writes only after the tests and the scan have passed
+(`src/frontend/vercel.json`), and passes `/api`, `/uploads`, `/socket.io`, `/health` and `/grafana` on to
 the cluster. It serves only the portal's files; the API, database and monitoring run in Kubernetes.
 
 ## Pipeline
@@ -95,7 +96,7 @@ the cluster. It serves only the portal's files; the API, database and monitoring
 | Build | Three images: API, migrator, portal | A Dockerfile fails |
 | Scan | Trivy, on every image | A **critical** vulnerability has a fix available |
 | Push | ghcr.io, tags `<short SHA>` and `latest` | |
-| Deploy | Updates `deploy`, then polls the live address | The new commit is not live in time |
+| Deploy | Updates `deploy`, which Flux and Vercel follow, then polls the live address | The new commit is not live in time |
 
 `main` accepts changes only through pull requests whose checks passed. Pull requests run the first
 three stages and publish nothing. Actions are pinned to commit hashes.
