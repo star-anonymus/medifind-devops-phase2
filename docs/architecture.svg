@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1180" viewBox="0 0 1800 1180" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#334155"/></marker>
+  <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#0f766e"/></marker>
+  <style>
+    .z{fill:#f8fafc;stroke:#94a3b8;stroke-width:1.5}.zt{font-size:19px;font-weight:700;fill:#0f172a}
+    .b{fill:#fff;stroke:#0c637e;stroke-width:1.8}.t{font-size:17px;font-weight:600;fill:#0f172a;text-anchor:middle}
+    .s{font-size:14px;fill:#475569;text-anchor:middle}.l{font-size:14px;fill:#334155}.lm{font-size:14px;fill:#334155;text-anchor:middle}
+    .w{stroke:#334155;stroke-width:1.8;fill:none;marker-end:url(#a)}.d{stroke:#0f766e;stroke-width:1.8;fill:none;stroke-dasharray:7 5;marker-end:url(#g)}
+  </style>
+</defs>
+<rect width="1800" height="1180" fill="#fff"/>
+<text x="900" y="44" text-anchor="middle" font-size="28" font-weight="700" fill="#0f172a">MediFind: end-to-end DevOps architecture</text>
+
+<!-- GitHub -->
+<rect class="z" x="40" y="76" width="1720" height="296" rx="14"/><text class="zt" x="62" y="106">GitHub</text>
+<rect class="b" x="70" y="150" width="210" height="96" rx="10"/><text class="t" x="175" y="190">Developer</text><text class="s" x="175" y="214">feature branch</text>
+<rect class="b" x="350" y="150" width="210" height="96" rx="10"/><text class="t" x="455" y="190">Pull request</text><text class="s" x="455" y="214">main is protected</text>
+<path class="w" d="M280 198H348"/><path class="w" d="M560 198H628"/><text class="lm" x="594" y="186">merge</text>
+<rect x="630" y="128" width="880" height="140" rx="12" fill="#ecfeff" stroke="#0c637e" stroke-width="1.8"/><text x="650" y="152" font-size="15" font-weight="700" fill="#0c637e">GitHub Actions: .github/workflows/cicd.yml</text>
+<g>
+ <rect class="b" x="650" y="166" width="148" height="82" rx="8"/><text class="t" x="724" y="200">1. Test</text><text class="s" x="724" y="224">lint, unit tests</text>
+ <rect class="b" x="824" y="166" width="148" height="82" rx="8"/><text class="t" x="898" y="200">2. Build</text><text class="s" x="898" y="224">3 Docker images</text>
+ <rect class="b" x="998" y="166" width="148" height="82" rx="8"/><text class="t" x="1072" y="200">3. Scan</text><text class="s" x="1072" y="224">Trivy</text>
+ <rect class="b" x="1172" y="166" width="148" height="82" rx="8"/><text class="t" x="1246" y="200">4. Push</text><text class="s" x="1246" y="224">SHA and latest</text>
+ <rect class="b" x="1346" y="166" width="148" height="82" rx="8"/><text class="t" x="1420" y="200">5. Deploy</text><text class="s" x="1420" y="224">and verify live</text>
+ <path class="w" d="M798 207H822"/><path class="w" d="M972 207H996"/><path class="w" d="M1146 207H1170"/><path class="w" d="M1320 207H1344"/>
+</g>
+<rect class="b" x="1060" y="300" width="290" height="54" rx="8"/><text class="t" x="1205" y="333">Container registry (ghcr.io)</text>
+<path class="w" d="M1246 248V298"/>
+<rect class="b" x="1390" y="300" width="330" height="54" rx="8"/><text class="t" x="1555" y="333">`deploy` branch: image tags</text>
+<path class="w" d="M1440 248V298"/>
+
+<!-- Cluster -->
+<rect class="z" x="300" y="420" width="1460" height="720" rx="14"/><text class="zt" x="322" y="450">Kubernetes cluster</text>
+<rect class="b" x="1390" y="470" width="330" height="80" rx="10"/><text class="t" x="1555" y="504">Flux</text><text class="s" x="1555" y="528">applies the branch, rolling update</text>
+<path class="d" d="M1555 468V358"/><text class="l" x="1566" y="408">reads every 30 s</text>
+<path class="d" d="M1205 468V358"/><text class="l" x="1216" y="408">pulls images</text>
+
+<rect x="330" y="470" width="1010" height="290" rx="12" fill="#fff" stroke="#94a3b8" stroke-dasharray="6 5"/><text x="350" y="498" font-size="15" font-weight="700" fill="#475569">namespace: medifind</text>
+<rect class="b" x="360" y="560" width="190" height="100" rx="10"/><text class="t" x="455" y="602">cloudflared</text><text class="s" x="455" y="626">outgoing tunnel</text>
+<rect class="b" x="620" y="560" width="200" height="100" rx="10"/><text class="t" x="720" y="596">Admin portal</text><text class="s" x="720" y="620">React on nginx</text><text class="s" x="720" y="641">2 replicas</text>
+<rect class="b" x="890" y="560" width="200" height="100" rx="10"/><text class="t" x="990" y="596">API</text><text class="s" x="990" y="620">Node.js, Express</text><text class="s" x="990" y="641">Socket.IO</text>
+<rect class="b" x="1160" y="560" width="160" height="100" rx="10"/><text class="t" x="1240" y="602">PostgreSQL</text><text class="s" x="1240" y="626">StatefulSet, PVC</text>
+<path class="w" d="M550 610H618"/><path class="w" d="M820 610H888"/><text class="lm" x="854" y="598">/api</text><path class="w" d="M1090 610H1158"/><text class="lm" x="1124" y="598">SQL</text>
+<text class="l" x="360" y="708">ConfigMap: settings. Secret: passwords and keys, never in Git.</text>
+<text class="l" x="360" y="734">Probes and maxUnavailable: 0 keep the old pod serving until the new one is ready.</text>
+<path class="w" d="M1388 510H1342"/>
+
+<!-- Monitoring -->
+<rect x="330" y="800" width="1390" height="310" rx="12" fill="#fff" stroke="#94a3b8" stroke-dasharray="6 5"/><text x="490" y="832" font-size="15" font-weight="700" fill="#475569">namespace: medifind-monitoring</text>
+<rect class="b" x="890" y="860" width="200" height="90" rx="10"/><text class="t" x="990" y="896">Prometheus</text><text class="s" x="990" y="920">metrics, alert rules</text>
+<rect class="b" x="1190" y="860" width="220" height="90" rx="10"/><text class="t" x="1300" y="890">node-exporter</text><text class="t" x="1300" y="912">kube-state-metrics</text><text class="s" x="1300" y="934">node and pod state</text>
+<path class="d" d="M1090 905H1188"/><text class="lm" x="1139" y="894">scrape</text>
+<path class="d" d="M990 858V662"/><text class="l" x="1000" y="786">scrape /metrics</text>
+<rect class="b" x="360" y="1000" width="190" height="90" rx="10"/><text class="t" x="455" y="1036">Promtail</text><text class="s" x="455" y="1060">reads pod logs</text>
+<rect class="b" x="620" y="1000" width="200" height="90" rx="10"/><text class="t" x="720" y="1036">Loki</text><text class="s" x="720" y="1060">log storage</text>
+<path class="w" d="M550 1045H618"/>
+<path class="d" d="M455 998V764"/><text class="l" x="466" y="786">stdout and stderr of every pod</text>
+<rect class="b" x="890" y="1000" width="200" height="90" rx="10"/><text class="t" x="990" y="1036">Grafana</text><text class="s" x="990" y="1060">dashboard, log search</text>
+<path class="w" d="M888 1045H822"/><path class="w" d="M990 998V952"/><text class="l" x="1000" y="982">queries</text>
+
+<!-- Users -->
+<rect class="b" x="40" y="560" width="200" height="100" rx="10"/><text class="t" x="140" y="596">Administrator</text><text class="s" x="140" y="620">or evaluator,</text><text class="s" x="140" y="641">any browser</text>
+<path class="w" d="M240 610H358"/><text class="lm" x="271" y="598">HTTPS</text>
+</svg>

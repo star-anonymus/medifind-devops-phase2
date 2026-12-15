@@ -59,7 +59,7 @@ spec:
         - name: migrate
           image: ghcr.io/star-anonymus/medifind-migrator
           imagePullPolicy: IfNotPresent
-          command: ["sh", "-c", "npx prisma migrate deploy && node dist/prisma/seed.js"]
+          command: ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && node dist/prisma/seed.js"]
           envFrom:
             - configMapRef: { name: medifind-config }
             - secretRef: { name: medifind-secrets }
