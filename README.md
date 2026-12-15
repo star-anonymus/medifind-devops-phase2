@@ -110,6 +110,34 @@ three stages and publish nothing. Actions are pinned to commit hashes.
 * **Alerts** ([rules](monitoring/config/alert-rules.yml)): `HighErrorRate` (more than 5% of requests
   answered with 5xx for 2 minutes), `BackendDown`, `HighLatency`, `PodRestarting`.
 
+## Test results (15 December 2026)
+
+**Live change.** [Pull request 2](https://github.com/star-anonymus/medifind-devops-phase2/pull/2) changed
+the version to "v1.0.1 - Live Change Verified", and the
+[pipeline](https://github.com/star-anonymus/medifind-devops-phase2/actions/runs/49494998254) put it live
+about 4 minutes after the merge. During the rollout `/health` was requested continuously:
+
+| Measured | Requests | Failed |
+|---|---|---|
+| At the cluster | 282 | 0 |
+| Through the public address | 121 | 3 |
+
+The three failures were in the tunnel, not the application: its UDP connection timed out while the new
+images were downloading. The tunnel now uses TCP. The version was then set back to v1.0.0, so the change
+can be demonstrated again.
+
+![Portal after the live change](docs/screenshots/portal-v1.0.1.png)
+
+**Security gate.** The scan stopped the
+[first run](https://github.com/star-anonymus/medifind-devops-phase2/actions/runs/49489031811): three
+critical vulnerabilities in dependencies. They were fixed in
+[pull request 1](https://github.com/star-anonymus/medifind-devops-phase2/pull/1) before the API was published.
+
+**Alert.** Requests to the payment endpoint, which answers 503 here because no payment key is set, pushed
+the error rate above 5%. `HighErrorRate` was pending after 31 seconds and firing after 151 seconds.
+
+![Dashboard while the alert was firing](docs/screenshots/grafana-alert-firing.png)
+
 ## API
 
 All paths are relative to the live address. Except for sign-in and health, requests need the header
