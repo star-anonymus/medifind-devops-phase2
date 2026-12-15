@@ -65,7 +65,10 @@ kubectl apply -f gitops/sync.yaml          # from here on, Flux keeps the cluste
 
 ./scripts/live-url.sh                      # prints the public address
 gh variable set LIVE_URL --body "$(./scripts/live-url.sh)"   # used by the deploy job
+python scripts/grafana-viewer.py           # read-only Grafana account for evaluators
 ```
+
+Optional demo accounts: see the first lines of `k8s/demo-data-job.yaml`.
 
 In a fork, replace `star-anonymus` in `gitops/sync.yaml` and `k8s/`.
 
