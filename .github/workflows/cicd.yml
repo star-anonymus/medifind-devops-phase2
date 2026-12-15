@@ -181,7 +181,7 @@ jobs:
             exit 0
           fi
           WANT=$(jq -r .version src/version.json)
-          for i in $(seq 1 60); do
+          for i in $(seq 1 150); do
             LIVE=$(curl -fsS --max-time 10 "$LIVE_URL/health" || echo '{}')
             COMMIT=$(echo "$LIVE" | jq -r '.commit // "unreachable"')
             VERSION=$(echo "$LIVE" | jq -r '.version // "-"')
@@ -193,5 +193,5 @@ jobs:
             fi
             sleep 10
           done
-          echo "::error::$LIVE_URL did not serve ${GITHUB_SHA::7} within 10 minutes"
+          echo "::error::$LIVE_URL did not serve ${GITHUB_SHA::7} within 25 minutes"
           exit 1
