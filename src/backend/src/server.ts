@@ -123,6 +123,7 @@ app.get('/health', (_req: Request, res: Response) => {
     status: 'ok',
     version: APP_VERSION,
     commit: GIT_SHA,
+    platform: process.env.PLATFORM || 'local', // kubernetes or render: which copy answered
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     environment: NODE_ENV,
@@ -144,7 +145,8 @@ app.get('/ready', async (_req: Request, res: Response) => {
 });
 
 // Prometheus scrapes this inside the cluster; the public proxy does not expose it
-app.get('/metrics', metricsHandler);
+// Off where no proxy keeps the path private, as on Render
+if (process.env.METRICS_ENABLED !== 'false') app.get('/metrics', metricsHandler);
 
 // Root endpoint
 app.get('/', (_req: Request, res: Response) => {

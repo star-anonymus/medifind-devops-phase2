@@ -24,12 +24,13 @@ FROM base AS deps
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
-# 3. Migrator: the Prisma CLI and the seed scripts, which the API must not carry
+# 3. Migrator: the Prisma CLI and the seed scripts, which the API in the cluster does not carry.
+#    Render runs the API from this image too (render.Dockerfile)
 FROM deps AS migrator
 ENV NODE_ENV=production HOME=/tmp
 RUN npm install --no-save --no-audit --no-fund prisma@5.22.0 && npm cache clean --force \
   && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
-  && mkdir -p logs && chown node:node logs && chown -R node:node node_modules/@prisma/engines node_modules/prisma
+  && mkdir -p logs uploads && chown node:node logs uploads && chown -R node:node node_modules/@prisma/engines node_modules/prisma
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 COPY backend/prisma ./prisma

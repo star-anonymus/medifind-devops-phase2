@@ -6,6 +6,7 @@ metadata:
   namespace: medifind
 data:
   NODE_ENV: production
+  PLATFORM: kubernetes
   PORT: "3000"
   HOST: 0.0.0.0
   LOG_LEVEL: info

@@ -7,11 +7,15 @@ const TAG_BYTES = 16;  // 128-bit auth tag
 
 function getKey(): Buffer | null {
   const hex = process.env.ENCRYPTION_KEY;
-  if (!hex || hex.length !== 64) {
-    logger.warn('ENCRYPTION_KEY not set or invalid — field encryption disabled');
+  if (!hex) {
+    logger.warn('ENCRYPTION_KEY not set — field encryption disabled');
     return null;
   }
-  return Buffer.from(hex, 'hex');
+  if (/^[0-9a-f]{64}$/i.test(hex)) return Buffer.from(hex, 'hex');
+  // Hosts such as Render generate keys in base64. Storing medical data unencrypted because
+  // of the format would go unnoticed, so any other long value is turned into a 256-bit key.
+  if (hex.length >= 32) return crypto.createHash('sha256').update(hex).digest();
+  throw new Error('ENCRYPTION_KEY is too short: use 64 hexadecimal characters');
 }
 
 /**
