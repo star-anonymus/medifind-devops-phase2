@@ -6,7 +6,7 @@ metadata:
   name: medifind
   namespace: flux-system
 spec:
-  interval: 30s
+  interval: 10s
   url: https://github.com/star-anonymus/medifind-devops-phase2
   ref: { branch: deploy }
 ---

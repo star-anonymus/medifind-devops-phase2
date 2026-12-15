@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "npm run build && node vercel-output.mjs",
-  "git": { "deploymentEnabled": { "**": false, "main": true } }
+  "git": { "deploymentEnabled": { "**": false, "deploy": true } }
 }

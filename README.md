@@ -23,7 +23,7 @@ Docker, Kubernetes, GitHub Actions, Prometheus, Grafana and Loki. Every tool use
 1. A merged pull request starts the pipeline: test, build, scan, push, deploy.
 2. Images go to GitHub Container Registry, tagged with the commit's short SHA and `latest`.
 3. The deploy job writes the new tag to the `deploy` branch. **Flux**, running inside the cluster,
-   reads that branch every 30 seconds and applies it. The cluster fetches its own updates, so GitHub
+   reads that branch every 10 seconds and applies it. The cluster fetches its own updates, so GitHub
    holds no cluster password and no port is open to the internet.
 4. Kubernetes starts the new pod, waits until `/ready` passes, and only then stops the old one.
 5. The deploy job is green only after the public address reports the new commit.
@@ -74,17 +74,18 @@ Optional demo accounts: see the first lines of `k8s/demo-data-job.yaml`.
 In a fork, replace `star-anonymus` in `gitops/sync.yaml` and `k8s/`.
 
 The public address comes from a free Cloudflare quick tunnel. It stays the same while the `cloudflared`
-pod lives and changes when that pod is recreated, for example after the machine restarts. Then run:
+pod lives and changes when that pod is recreated, for example after the machine restarts. One command
+then connects everything again (it takes about a minute):
 
 ```bash
-gh variable set LIVE_URL --body "$(./scripts/live-url.sh)"
-./scripts/vercel-update.sh
+./scripts/reconnect.sh
 ```
 
 ### The portal on Vercel
 
-Vercel gives the portal an address that never changes. It builds every merge to `main` by itself
-(`src/frontend/vercel.json`) and passes `/api`, `/uploads`, `/socket.io`, `/health` and `/grafana` on to
+Vercel gives the portal an address that never changes. It builds the
+`deploy` branch, which the pipeline writes only after the tests and the scan have passed
+(`src/frontend/vercel.json`), and passes `/api`, `/uploads`, `/socket.io`, `/health` and `/grafana` on to
 the cluster. It serves only the portal's files; the API, database and monitoring run in Kubernetes.
 
 ## Pipeline
@@ -95,7 +96,7 @@ the cluster. It serves only the portal's files; the API, database and monitoring
 | Build | Three images: API, migrator, portal | A Dockerfile fails |
 | Scan | Trivy, on every image | A **critical** vulnerability has a fix available |
 | Push | ghcr.io, tags `<short SHA>` and `latest` | |
-| Deploy | Updates `deploy`, then polls the live address | The new commit is not live in time |
+| Deploy | Updates `deploy`, which Flux and Vercel follow, then polls the live address | The new commit is not live in time |
 
 `main` accepts changes only through pull requests whose checks passed. Pull requests run the first
 three stages and publish nothing. Actions are pinned to commit hashes.
@@ -109,6 +110,12 @@ three stages and publish nothing. Actions are pinned to commit hashes.
 4. When the deploy job is green, refresh the page: the label shows the new version.
 
 ## Observability
+
+![Dashboard: request rate, latency, errors, CPU, memory and logs](docs/screenshots/grafana-dashboard.png)
+
+Searching the API's logs for "login":
+
+![Log search](docs/screenshots/grafana-log-search.png)
 
 * **Metrics.** The API exposes `/metrics`: `http_requests_total`, `http_request_duration_seconds`,
   `socketio_connected_clients`, `app_build_info` and the Node.js process metrics. The public proxy
@@ -135,7 +142,7 @@ about 4 minutes after the merge. During the rollout `/health` was requested cont
 
 The three failures were in the tunnel, not the application: its UDP connection timed out while the new
 images were downloading. With the tunnel on TCP, the next release lost 1 of 120 public requests and 0 of
-223 at the cluster. The version was then back at v1.0.0, so the change can be demonstrated again.
+223 223 at the cluster; the release after it lost none of 107 and none of 171. The version was then back at v1.0.0, so the change can be demonstrated again.
 
 ![Portal after the live change](docs/screenshots/portal-v1.0.1.png)
 
@@ -150,31 +157,31 @@ cleared about 2 minutes after the requests stopped.
 
 ![Dashboard while the alert was firing](docs/screenshots/grafana-alert-firing.png)
 
+**Restart.** The tunnel pod was deleted, which gives it a new public address. `scripts/reconnect.sh`
+connected the pipeline and the Vercel site to the new address, and all 11 checks of
+`scripts/smoke-test.py` passed afterwards.
+
 ## API
 
-All paths are relative to the live address. Except for sign-in and health, requests need the header
-`Authorization: Bearer <access token>`; `/api/admin` also needs an administrator.
+The full reference is in **[docs/API.md](docs/API.md)**. The endpoints the portal uses most:
 
 | Method and path | Purpose |
 |---|---|
 | `GET /health` | Status, version and commit |
-| `POST /api/auth/login` | `{ "email", "password" }`, returns the tokens |
+| `POST /api/auth/login` | Sign in: `{ "email", "password" }`, answers with a token |
 | `GET /api/admin/stats` | Dashboard figures |
-| `GET /api/admin/users` | All users |
-| `PATCH /api/admin/users/:id/deactivate`, `/activate` | Block or restore an account |
+| `GET /api/admin/users` | All accounts |
 | `GET /api/admin/responders/pending` | Responder applications waiting for review |
 | `POST /api/admin/responders/:id/verify` | Approve or reject an application |
 | `GET /api/emergencies` | SOS monitor |
 | `GET /api/admin/logs` | Audit log |
-| `GET /api/admin/subscriptions` | Plans and revenue |
-
-The complete list is in the Postman collection,
-[`src/backend/MediFind_Backend_API.postman_collection.json`](src/backend/MediFind_Backend_API.postman_collection.json).
 
 ## Security
 
 * No password or key is in Git. `scripts/make-secrets.sh` creates them on the machine that needs them,
   and they reach the pods through a Kubernetes Secret.
+* The pipeline needs one secret, the registry sign-in. It uses `GITHUB_TOKEN`, which GitHub creates for
+  each run and withdraws afterwards, so no long-lived key has to be stored as a repository secret.
 * Containers run without root rights, and the application's also without Linux capabilities. Promtail is
   the one exception: it must read root-owned log files, and mounts them read-only.
 * The database and Prometheus have no public address.
@@ -189,9 +196,21 @@ The complete list is in the Postman collection,
   the portal works without them.
 * All accounts and emergencies are demo data.
 
+## Phase 2 requirements
+
+| Task | Where |
+|---|---|
+| 2.1 Repository | Folders above; `main` protected, changes arrive by pull request with passing checks |
+| 2.2 Docker | [`docker/`](docker), [`docker-compose.yml`](docker-compose.yml), [images](https://github.com/star-anonymus?tab=packages&repo_name=medifind-devops-phase2) tagged with short SHA and `latest` |
+| 2.3 Kubernetes | [`k8s/`](k8s): Deployments with probes, ClusterIP and NodePort Services, ConfigMap, Secret |
+| 2.4 CI/CD | [`cicd.yml`](.github/workflows/cicd.yml): lint, tests, build, Trivy, push, deploy |
+| 2.5 Live verification | [Live verification](#live-verification) and [Test results](#test-results-15-december-2026) |
+| 2.6 Observability | [`monitoring/`](monitoring): Prometheus, Loki, Promtail, Grafana, 4 alert rules |
+| Diagram | [PNG](docs/architecture.png), [SVG](docs/architecture.svg) |
+
 ## Contributions
 
 | Member | Work |
 |---|---|
-| Shehryar Ahmed (44172) | _to be completed by the team_ |
-| Muhammad Shahzaib Rafaqat (48746) | _to be completed by the team_ |
+| Shehryar Ahmed (44172) | API and database; Docker, Kubernetes, CI/CD pipeline, monitoring |
+| Muhammad Shahzaib Rafaqat (48746) | Admin portal (frontend); testing and documentation |
