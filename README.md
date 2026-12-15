@@ -37,6 +37,7 @@ Docker, Kubernetes, GitHub Actions, Prometheus, Grafana and Loki. Every tool use
 | `src/version.json` | The version shown by the portal and by `/health` |
 | `docker/` | Multi-stage Dockerfiles; containers run as non-root users |
 | `docker-compose.yml` | The whole application on one machine |
+| `render.yaml` | The cloud copy of the API |
 | `k8s/` | Deployments, Services, ConfigMap, Secret template, database, public tunnel |
 | `monitoring/` | Prometheus, alert rules, Loki, Promtail, Grafana and its dashboard |
 | `gitops/` | Flux, the part that deploys from inside the cluster |
@@ -88,11 +89,28 @@ Vercel gives the portal an address that never changes. It builds the
 (`src/frontend/vercel.json`), and passes `/api`, `/uploads`, `/socket.io`, `/health` and `/grafana` on to
 the cluster. It serves only the portal's files; the API, database and monitoring run in Kubernetes.
 
+### The cloud copy of the API
+
+The same API also runs on Render's free plan, with its own database, so the portal keeps working while
+the cluster is switched off. [`render.yaml`](render.yaml) describes it and
+[`docker/render.Dockerfile`](docker/render.Dockerfile) starts the image the pipeline has already
+tested and scanned. One command chooses which copy the portal on Vercel uses:
+
+```bash
+./scripts/portal-api.sh cloud      # normal use
+./scripts/portal-api.sh cluster    # demonstrations: the traffic then appears in Grafana
+```
+
+`platform` in [/health](https://medifind-devops.vercel.app/health) says which one answered. The two have
+separate databases. After 15 quiet minutes Render puts the service to sleep, and the next request takes
+about a minute. To create it: Render → **New → Blueprint**, choose this repository, enter an
+administrator password, then `gh variable set CLOUD_API_URL --body <address>`.
+
 ## Pipeline
 
 | Stage | What runs | Stops when |
 |---|---|---|
-| Test | ESLint, TypeScript, 98 unit tests, portal build, manifests, alert rules | Anything fails |
+| Test | ESLint, TypeScript, 101 unit tests, portal build, manifests, alert rules | Anything fails |
 | Build | Three images: API, migrator, portal | A Dockerfile fails |
 | Scan | Trivy, on every image | A **critical** vulnerability has a fix available |
 | Push | ghcr.io, tags `<short SHA>` and `latest` | |
@@ -188,8 +206,10 @@ The full reference is in **[docs/API.md](docs/API.md)**. The endpoints the porta
 
 ## Known limits
 
-* The cluster runs on a team member's computer, so the API is online while that computer is.
-  The Vercel address then still opens, but signing in fails.
+* The cluster runs on a team member's computer, so Kubernetes and Grafana are online while that computer
+  is. The portal keeps working through the [cloud copy of the API](#the-cloud-copy-of-the-api).
+* Render's free plan deletes uploaded files at every restart, and the free database 30 days after it was
+  created.
 * The API has one replica, because live connections and the SOS timer are kept in its memory. Updates
   still cause no interruption; a crash means a few seconds until Kubernetes restarts it.
 * E-mail and card payments need provider keys, which are not set here. Both are off, and the rest of

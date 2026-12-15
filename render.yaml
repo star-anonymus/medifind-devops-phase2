@@ -1,0 +1,36 @@
+# Cloud copy of the API, on Render's free plan: https://dashboard.render.com/blueprints
+# It keeps the portal working while the Kubernetes cluster is switched off.
+databases:
+  - name: medifind-devops-db
+    plan: free # Render deletes free databases 30 days after they were created
+    region: singapore
+    databaseName: medifind
+
+services:
+  - type: web
+    name: medifind-devops-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: deploy # written by the pipeline after the tests and the security scan
+    dockerfilePath: ./docker/render.Dockerfile
+    dockerContext: ./docker
+    healthCheckPath: /ready
+    autoDeployTrigger: commit
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: PLATFORM, value: render }
+      - { key: HOST, value: 0.0.0.0 }
+      - { key: LOG_FORMAT, value: json }
+      - { key: METRICS_ENABLED, value: "false" }
+      - { key: TRUST_PROXY_HOPS, value: "1" }
+      - { key: JWT_EXPIRATION, value: 24h }
+      - { key: JWT_REFRESH_EXPIRATION, value: 30d }
+      - key: DATABASE_URL
+        fromDatabase: { name: medifind-devops-db, property: connectionString }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: RESET_TOKEN_SECRET, generateValue: true }
+      - { key: ENCRYPTION_KEY, generateValue: true }
+      - { key: DEMO_PASSWORD, generateValue: true }
+      - { key: ADMIN_EMAIL, value: admin@medifind.com }
+      - { key: ADMIN_PASSWORD, sync: false } # Render asks for it; 12 characters or more

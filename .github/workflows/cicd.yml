@@ -167,10 +167,18 @@ jobs:
           TAG="${GITHUB_SHA::7}"
           sed -i "s/newTag: .*/newTag: \"$TAG\"/" k8s/kustomization.yaml
           grep -c "newTag: \"$TAG\"" k8s/kustomization.yaml
+          sed -i -e "s/medifind-migrator:.*/medifind-migrator:$TAG/" -e "s/^ENV GIT_SHA=.*/ENV GIT_SHA=$GITHUB_SHA/" docker/render.Dockerfile
+          grep -c "$GITHUB_SHA" docker/render.Dockerfile
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "deploy: $TAG"
           git push --force origin HEAD:deploy
+
+      # Only where Render cannot watch the branch itself
+      - name: Start the cloud deployment
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: if [ -n "$HOOK" ]; then curl -fsS -X POST "$HOOK" > /dev/null; fi
 
       - name: Wait until the live site serves this commit
         env:
@@ -194,4 +202,24 @@ jobs:
             sleep 10
           done
           echo "::error::$LIVE_URL did not serve ${GITHUB_SHA::7} within 25 minutes"
+          exit 1
+
+  # The copy of the API on Render. It follows the same `deploy` branch; this job only checks it.
+  cloud:
+    name: Verify the cloud copy
+    needs: deploy
+    if: vars.CLOUD_API_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait until Render serves this commit
+        env:
+          URL: ${{ vars.CLOUD_API_URL }}
+        run: |
+          for i in $(seq 1 60); do
+            COMMIT=$(curl -fsS --max-time 90 "$URL/health" | jq -r .commit || echo unreachable)
+            echo "$(date +%T) cloud: ${COMMIT::11}"
+            [ "$COMMIT" = "$GITHUB_SHA" ] && exit 0
+            sleep 10
+          done
+          echo "::error::$URL did not serve ${GITHUB_SHA::7} in time"
           exit 1
