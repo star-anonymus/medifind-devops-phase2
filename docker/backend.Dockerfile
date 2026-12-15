@@ -23,13 +23,14 @@ RUN npm ci --omit=dev --no-audit --no-fund
 FROM deps AS migrator
 ENV NODE_ENV=production HOME=/tmp
 RUN npm install --no-save --no-audit --no-fund prisma@5.22.0 \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
   && mkdir -p logs && chown node:node logs && chown -R node:node node_modules/@prisma/engines node_modules/prisma
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/dist ./dist
 COPY backend/prisma ./prisma
 COPY version.json ./version.json
 USER 1000
-CMD ["npx", "prisma", "migrate", "deploy"]
+CMD ["node", "node_modules/prisma/build/index.js", "migrate", "deploy"]
 
 # 4. Runtime: small, and runs as a user without root rights
 FROM base AS runtime

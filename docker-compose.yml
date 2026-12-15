@@ -23,7 +23,7 @@ services:
       context: ./src
       dockerfile: ../docker/backend.Dockerfile
       target: migrator
-    command: ["sh", "-c", "npx prisma migrate deploy && node dist/prisma/seed.js && node dist/prisma/seed_demo.js"]
+    command: ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && node dist/prisma/seed.js && node dist/prisma/seed_demo.js"]
     environment: &backend-env
       NODE_ENV: production
       DATABASE_URL: postgresql://medifind:${POSTGRES_PASSWORD}@postgres:5432/medifind
