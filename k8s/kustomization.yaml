@@ -11,8 +11,8 @@ resources:
   - tunnel.yaml
 images:
   - name: ghcr.io/star-anonymus/medifind-backend
-    newTag: latest
+    newTag: "6683ac7"
   - name: ghcr.io/star-anonymus/medifind-migrator
-    newTag: latest
+    newTag: "6683ac7"
   - name: ghcr.io/star-anonymus/medifind-frontend
-    newTag: latest
+    newTag: "6683ac7"
