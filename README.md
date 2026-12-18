@@ -1,5 +1,6 @@
 # MediFind: DevOps Phase 2
-
+## Live Portal
+https://medifind-devops.vercel.app
 [![CI/CD](https://github.com/star-anonymus/medifind-devops-phase2/actions/workflows/cicd.yml/badge.svg)](https://github.com/star-anonymus/medifind-devops-phase2/actions/workflows/cicd.yml)
 
 MediFind is an emergency service for people who cannot make a phone call. This repository holds its
