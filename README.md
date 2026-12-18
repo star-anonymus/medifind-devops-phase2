@@ -162,7 +162,7 @@ about 4 minutes after the merge. During the rollout `/health` was requested cont
 
 The three failures were in the tunnel, not the application: its UDP connection timed out while the new
 images were downloading. With the tunnel on TCP, the next release lost 1 of 120 public requests and 0 of
-223 223 at the cluster; the release after it lost none of 107 and none of 171. The version was then back at v1.0.0, so the change can be demonstrated again.
+223 at the cluster; the release after it lost none of 107 and none of 171. The version was then back at v1.0.0, so the change can be demonstrated again.
 
 ![Portal after the live change](docs/screenshots/portal-v1.0.1.png)
 
