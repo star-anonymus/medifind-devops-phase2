@@ -1,7 +1,7 @@
 # The API on Render. Nothing is built again: it is the image the pipeline has tested, scanned and
 # published. The pipeline writes the tag and the commit into these two lines on the `deploy` branch.
-FROM ghcr.io/star-anonymus/medifind-migrator:latest
-ENV GIT_SHA=local
+FROM ghcr.io/star-anonymus/medifind-migrator:47abbd9
+ENV GIT_SHA=47abbd90e1ae5d12411d9bfe05c862702d98797d
 
 # The free plan has no separate step before a deployment, so the database is prepared at start-up.
 # All three steps can be repeated safely. Demo data is optional and must not stop the API.
